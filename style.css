@@ -154,6 +154,3 @@ body {
   .avatar.empty { margin: 0 1rem 3.5rem auto; width: 50vw; }
   .hint { display: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
-}
