@@ -205,7 +205,7 @@ body {
   letter-spacing: -.04em;
   text-transform: uppercase; max-width: 14ch;
 }
-.blurb { color: var(--grey); line-height: 1.6; max-width: 34ch; }
+.blurb { color: var(--white); line-height: 1.6; max-width: 34ch; }
 
 .scroll-cue {
   position: absolute; z-index: 3; right: clamp(1rem, 3.4vw, 3.4rem); bottom: 2.2rem;
@@ -225,9 +225,7 @@ body {
 }
 
 
-/* ---------- Transformación portada -> menú ----------
-   Es una sola escena: el avatar y las barras no cambian; el texto de la
-   portada se desplaza hacia atrás y el menú entra en cascada. */
+/*Transformacion portada*/
 :root { --ease: cubic-bezier(.7, 0, .2, 1); --ease-out: cubic-bezier(.2, .7, .2, 1); }
 
 /* Portada: salida / regreso */
