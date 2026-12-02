@@ -1,0 +1,193 @@
+const items  = [...document.querySelectorAll('.item')];
+const panels = [...document.querySelectorAll('.panel')];
+let current = 0;
+let openPanel = null;
+
+function select(i) {
+  current = (i + items.length) % items.length;
+  items.forEach((el, n) => el.classList.toggle('is-active', n === current));
+  items[current].focus({ preventScroll: true });
+}
+
+function open(id) {
+  openPanel = document.getElementById(id);
+  openPanel.querySelectorAll('iframe[data-src]').forEach(f => { f.src = f.dataset.src; });
+  openPanel.classList.add('open');
+  openPanel.setAttribute('aria-hidden', 'false');
+  openPanel.querySelector('.back').focus();
+}
+
+function close() {
+  if (!openPanel) return;
+  openPanel.querySelectorAll('iframe').forEach(f => { f.removeAttribute('src'); });
+  openPanel.classList.remove('open');
+  openPanel.setAttribute('aria-hidden', 'true');
+  openPanel = null;
+  items[current].focus();
+}
+
+items.forEach((el, n) => {
+  el.addEventListener('mouseenter', () => select(n));
+  el.addEventListener('click', () => open(el.dataset.panel));
+});
+panels.forEach(p => p.querySelector('.back').addEventListener('click', close));
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') return close();
+  if (openPanel) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); select(current + 1); }
+  if (e.key === 'ArrowUp')   { e.preventDefault(); select(current - 1); }
+});
+
+select(0);
+
+//Musica de fondo
+
+const bgAudio = document.getElementById("bg-audio");
+let audioCtx = null;
+let analyser = null;
+let freqData = null;
+
+function setupAnalyser() {
+    if (analyser || !bgAudio) return;
+    // Con file:// el navegador silencia el audio analizado: solo funciona en servidor
+    if (location.protocol === "file:") return;
+
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+
+    try {
+        audioCtx = new AC();
+        const source = audioCtx.createMediaElementSource(bgAudio);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.75;
+        source.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+    } catch (error) {
+        console.warn("Analizador de audio no disponible:", error);
+    }
+}
+
+if (bgAudio) {
+    bgAudio.volume = 0.7;
+
+    let audioStarted = false;
+
+    function startBackgroundMusic() {
+        if (audioStarted) return;
+
+        setupAnalyser();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+
+        bgAudio.play()
+            .then(() => {
+                audioStarted = true;
+                console.log("Música iniciada correctamente");
+            })
+            .catch(error => {
+                console.error("Error reproduciendo música:", error);
+            });
+    }
+
+    document.addEventListener("click", startBackgroundMusic);
+    document.addEventListener("keydown", startBackgroundMusic);
+} else {
+    console.error("No se encontró el elemento bg-audio");
+}
+
+//Fondo reactivo
+
+const fxCanvas = document.getElementById("bg-fx");
+
+if (fxCanvas) {
+    const ctx = fxCanvas.getContext("2d");
+    const BARS = 44;
+    const TILT = Math.tan(8 * Math.PI / 180);   // misma inclinación que el menú
+    const RED = "#ff0000";
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const levels = new Float32Array(BARS);
+    const mouse = { x: 0.5, tx: 0.5 };
+    let W = 0, H = 0;
+
+    function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = fxCanvas.clientWidth;
+        H = fxCanvas.clientHeight;
+        fxCanvas.width = W * dpr;
+        fxCanvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    window.addEventListener("pointermove", e => {
+        mouse.tx = e.clientX / window.innerWidth;
+    });
+
+    function frame(t) {
+        mouse.x += (mouse.tx - mouse.x) * 0.08;
+
+        // ¿Hay audio sonando y el analizador entrega datos?
+        let live = false;
+        if (analyser && bgAudio && !bgAudio.paused) {
+            analyser.getByteFrequencyData(freqData);
+            live = freqData.some(v => v > 0);
+        }
+
+        // 1) Nivel objetivo de cada barra (graves a la izquierda, agudos a la derecha)
+        for (let i = 0; i < BARS; i++) {
+            let target;
+            if (live) {
+                const bin = Math.floor(Math.pow(i / BARS, 1.6) * freqData.length * 0.7);
+                target = Math.min(1, (freqData[bin] / 255) * (1 + 0.8 * i / BARS));
+            } else {
+                target = 0.1 + 0.05 * Math.sin(t / 900 + i * 0.5);   // respiración suave
+            }
+            // sube rápido, baja lento
+            levels[i] += (target - levels[i]) * (target > levels[i] ? 0.5 : 0.08);
+        }
+
+        // 2) Dibujo
+        ctx.clearRect(0, 0, W, H);
+        const bw = W / BARS;
+        const maxH = H * 0.62;
+        const shift = (mouse.x - 0.5) * -40;   // paralaje: el campo se mueve contra el mouse
+
+        for (let i = -1; i <= BARS; i++) {
+            const lvl = levels[Math.max(0, Math.min(BARS - 1, i))];
+            const near = Math.exp(-Math.pow(((i + 0.5) * bw / W - mouse.x) / 0.1, 2));
+            const h = maxH * Math.min(1, lvl + near * 0.18);
+            const x = i * bw + shift;
+            const w = bw * 0.62;
+            const g = Math.round(22 + 30 * lvl + 45 * near);   // gris plano por barra
+
+            ctx.fillStyle = `rgb(${g},${g},${g})`;
+            ctx.beginPath();
+            ctx.moveTo(x, H);
+            ctx.lineTo(x + w, H);
+            ctx.lineTo(x + w + h * TILT, H - h);
+            ctx.lineTo(x + h * TILT, H - h);
+            ctx.closePath();
+            ctx.fill();
+
+            if (lvl > 0.72) {
+                const c = 6;
+                ctx.fillStyle = RED;
+                ctx.beginPath();
+                ctx.moveTo(x + (h - c) * TILT, H - h + c);
+                ctx.lineTo(x + w + (h - c) * TILT, H - h + c);
+                ctx.lineTo(x + w + h * TILT, H - h);
+                ctx.lineTo(x + h * TILT, H - h);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        if (!reduceMotion) requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+}

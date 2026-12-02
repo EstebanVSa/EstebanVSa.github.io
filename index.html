@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Esteban · Portafolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,800;1,900&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="screen">
+    <canvas class="bg-fx" id="bg-fx" aria-hidden="true"></canvas>
+    <div class="side-title" aria-hidden="true">MENU</div>
+
+    <!-- Menú principal: cada botón abre el panel con el mismo data-panel -->
+    <nav class="menu" aria-label="Menú principal">
+      <button class="item is-active" style="--i:0" data-panel="juegos">Juegos</button>
+      <button class="item" style="--i:1" data-panel="web">Web</button>
+      <button class="item" style="--i:2" data-panel="apps">Apps</button>
+      <button class="item" style="--i:3" data-panel="sobre-mi">Sobre mí</button>
+      <button class="item" style="--i:4" data-panel="contacto">Contacto</button>
+    </nav>
+
+    <!-- Tu avatar: PNG con fondo transparente en assets/avatar.png -->
+    <figure class="avatar">
+      <img src="assets/avatar.png" alt="Avatar de Tu Nombre"
+           onerror="this.parentElement.classList.add('empty')">
+    </figure>
+
+    <p class="hint">↑ ↓ mover &nbsp; Enter abrir &nbsp; Esc volver</p>
+  </main>
+
+  <!-- PANELES -->
+  <section class="panel" id="juegos" aria-hidden="true">
+    <button class="back">Volver</button>
+    <h2>Juegos</h2>
+    <div class="cards">
+      <article class="card">
+        <div class="video"><iframe data-src="https://www.youtube-nocookie.com/embed/VIDEO_ID_1" title="Nombre del juego 1" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+        <h3>Nombre del juego 1</h3>
+        <p>Qué es, con qué lo hiciste y cuál fue tu rol.</p>
+      </article>
+      <article class="card">
+        <div class="video"><iframe data-src="https://www.youtube-nocookie.com/embed/VIDEO_ID_2" title="Nombre del juego 2" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+        <h3>Nombre del juego 2</h3>
+        <p>Descripción breve del proyecto.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel" id="web" aria-hidden="true">
+    <button class="back">Volver</button>
+    <h2>Web</h2>
+    <div class="cards">
+      <article class="card">
+        <div class="video"><iframe data-src="https://www.youtube-nocookie.com/embed/VIDEO_ID_3" title="Proyecto web 1" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+        <h3>Proyecto web 1</h3>
+        <p>Descripción breve del proyecto.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel" id="apps" aria-hidden="true">
+    <button class="back">Volver</button>
+    <h2>Apps</h2>
+    <div class="cards">
+      <article class="card">
+        <div class="video"><iframe data-src="https://www.youtube-nocookie.com/embed/VIDEO_ID_4" title="App 1" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+        <h3>App 1</h3>
+        <p>Descripción breve del proyecto.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel" id="sobre-mi" aria-hidden="true">
+    <button class="back">Volver</button>
+    <h2>Sobre mí</h2>
+    <div class="text">
+      <p>Escribe aquí quién eres, qué haces y qué herramientas usas.</p>
+    </div>
+  </section>
+
+  <section class="panel" id="contacto" aria-hidden="true">
+    <button class="back">Volver</button>
+    <h2>Contacto</h2>
+    <div class="text">
+      <p><a href="mailto:tucorreo@ejemplo.com">tucorreo@ejemplo.com</a></p>
+      <p><a href="https://github.com/tu-usuario">GitHub</a> · <a href="https://www.linkedin.com/in/tu-usuario">LinkedIn</a></p>
+    </div>
+  </section>
+
+  <audio id="bg-audio" autoplay loop preload="auto">
+    <source src="assets/musica-fondo.mp3" type="audio/mpeg">
+</audio>
+
+  <script src="script.js"></script>
+</body>
+</html>

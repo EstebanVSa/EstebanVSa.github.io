@@ -1,0 +1,159 @@
+:root {
+  --white: #f5f5f5;
+  --grey: #8a8a8a;
+  --dark: #141414;
+  --black: #000;
+  --red: #ff0000;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: "Montserrat", system-ui, sans-serif;
+  background: var(--black);
+  color: var(--white);
+}
+
+/* ---------- Pantalla del menú ---------- */
+.screen {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--black);
+}
+/* Fondo reactivo (canvas). Va primero en el DOM, así queda detrás de todo */
+.bg-fx {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block; pointer-events: none;
+}
+.side-title {
+  position: absolute;
+  left: 1rem; top: 50%;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%) rotate(180deg);
+  font: italic 900 min(26dvh, 14rem)/.8 "Montserrat", sans-serif;
+  color: var(--red);
+  letter-spacing: -.04em;
+  pointer-events: none;
+}
+
+/*Menu*/
+.menu {
+  position: absolute;
+  left: clamp(4rem, 16vw, 14rem);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex; flex-direction: column;
+}
+.item {
+  --size: clamp(2.2rem, 7vw, 5rem);
+  position: relative; isolation: isolate;
+  background: none; border: 0; cursor: pointer;
+  text-align: left; text-transform: uppercase;
+  font: italic 900 var(--size)/.95 "Montserrat", sans-serif;
+  letter-spacing: -.04em;
+  color: var(--white);
+  margin-bottom: -.05em;
+  transform: rotate(-8deg) translateX(calc(var(--i) * .25em));
+  transform-origin: left center;
+  transition: transform .15s ease-out, color .15s;
+}
+.item:focus-visible { outline:none }
+
+.item::before, .item::after {
+  content: ""; position: absolute; z-index: -1;
+  inset: -.08em -.4em;
+  clip-path: polygon(0 100%, 6% 8%, 100% 0, 94% 92%);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform .18s ease-out;
+}
+.item::before { background: var(--grey); inset: -.16em -.5em -.02em -.45em; }
+.item::after  { background: var(--white); }
+
+.item.is-active {
+  color: var(--black);
+  transform: rotate(-8deg) translateX(calc(var(--i) * .25em)) scale(1.18);
+}
+.item.is-active::before, .item.is-active::after { transform: scaleX(1); }
+
+/*Avatar*/
+.avatar {
+  position: absolute; right: 0; bottom: 0;
+  height: 94dvh; width: min(46vw, 640px);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.avatar img {
+  max-height: 100%; max-width: 100%; object-fit: contain; object-position: bottom;
+}
+.avatar figcaption { display: none; }
+.avatar.empty {
+  margin: 4rem 3rem 3rem; height: auto; width: min(36vw, 480px);
+  border: 4px dashed var(--grey);
+  align-items: center; text-align: center;
+  transform: skewX(-6deg);
+}
+.avatar.empty img { display: none; }
+.avatar.empty figcaption { display: block; font-weight: 600; line-height: 1.6; }
+
+.hint {
+  position: absolute; right: 1.5rem; bottom: 1rem;
+  font: italic 800 1rem "Montserrat", sans-serif;
+  color: var(--grey);
+}
+
+/*Paneles de proyectos*/
+.panel {
+  position: fixed; inset: 0; z-index: 10;
+  overflow-y: auto;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  background: var(--black);
+  clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%);
+  visibility: hidden;
+  transition: clip-path .35s cubic-bezier(.7,0,.2,1), visibility 0s .35s;
+}
+.panel.open {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  visibility: visible;
+  transition: clip-path .35s cubic-bezier(.7,0,.2,1);
+}
+.panel h2 {
+  font: italic 900 clamp(3rem, 10vw, 7rem)/1 "Montserrat", sans-serif;
+  color: var(--white);
+  letter-spacing: -.04em;
+  margin: 1rem 0 2rem;
+}
+.back {
+  background: var(--white); color: var(--black); border: 0; cursor: pointer;
+  padding: .6rem 2rem .6rem 1.4rem;
+  font: italic 800 1.1rem "Montserrat", sans-serif;
+  clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%);
+}
+.back::before { content: "◀  "; font-size: .8em; }
+.back:focus-visible { outline: 3px dashed var(--grey); outline-offset: 3px; }
+
+.cards {
+  display: grid; gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  max-width: 1200px;
+}
+.card { background: var(--white); color: var(--black); padding: .8rem .8rem 1.2rem; transform: rotate(-.6deg); }
+.card:nth-child(even) { transform: rotate(.6deg); }
+.card h3 { font: italic 800 1.4rem "Montserrat", sans-serif; margin: .9rem .3rem .3rem; }
+.card p { margin: 0 .3rem; line-height: 1.5; max-width: 60ch; }
+.video { aspect-ratio: 16 / 9; background: #000; }
+.video iframe { width: 100%; height: 100%; border: 0; }
+
+.text { max-width: 60ch; font-size: 1.15rem; line-height: 1.7; display: grid; gap: 1rem; }
+.text a { color: var(--white); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+/*Movil*/
+@media (max-width: 720px) {
+  .side-title { font-size: 20dvh; }
+  .menu { left: 4.5rem; top: 42%; }
+  .avatar { width: 70vw; height: 52dvh; opacity: .9; }
+  .avatar.empty { margin: 0 1rem 3.5rem auto; width: 50vw; }
+  .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
