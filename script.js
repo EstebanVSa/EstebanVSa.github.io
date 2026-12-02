@@ -9,6 +9,7 @@ function select(i) {
   items[current].focus({ preventScroll: true });
 }
 
+// Los videos se cargan solo al abrir el panel y se detienen al cerrarlo
 function open(id) {
   openPanel = document.getElementById(id);
   openPanel.querySelectorAll('iframe[data-src]').forEach(f => { f.src = f.dataset.src; });
@@ -41,17 +42,22 @@ document.addEventListener('keydown', e => {
 
 select(0);
 
-//Musica de fondo
+// ---------- Musica de fondo ----------
 
 const bgAudio = document.getElementById("bg-audio");
 let audioCtx = null;
 let analyser = null;
 let freqData = null;
 
+// Conecta la música a un analizador para que el fondo pueda "oírla".
+// Debe crearse dentro de un gesto del usuario (click/tecla).
 function setupAnalyser() {
     if (analyser || !bgAudio) return;
     // Con file:// el navegador silencia el audio analizado: solo funciona en servidor
-    if (location.protocol === "file:") return;
+    if (location.protocol === "file:") {
+        console.info("[fondo] Abierto como file://: el fondo no puede analizar la música.");
+        return;
+    }
 
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -65,6 +71,7 @@ function setupAnalyser() {
         source.connect(analyser);
         analyser.connect(audioCtx.destination);
         freqData = new Uint8Array(analyser.frequencyBinCount);
+        console.log("[fondo] Analizador de audio conectado");
     } catch (error) {
         console.warn("Analizador de audio no disponible:", error);
     }
@@ -97,7 +104,8 @@ if (bgAudio) {
     console.error("No se encontró el elemento bg-audio");
 }
 
-//Fondo reactivo
+// ---------- Fondo reactivo: barras inclinadas ----------
+// Responden a la música (si suena) y al mouse. Sin degradados: colores planos.
 
 const fxCanvas = document.getElementById("bg-fx");
 
@@ -106,7 +114,9 @@ if (fxCanvas) {
     const BARS = 44;
     const TILT = Math.tan(8 * Math.PI / 180);   // misma inclinación que el menú
     const RED = "#ff0000";
-    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const RESPETAR_REDUCIR_MOVIMIENTO = false;
+    const reduceMotion = RESPETAR_REDUCIR_MOVIMIENTO &&
+        matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const levels = new Float32Array(BARS);
     const mouse = { x: 0.5, tx: 0.5 };
@@ -122,6 +132,8 @@ if (fxCanvas) {
     }
     window.addEventListener("resize", resize);
     resize();
+    console.log(`[fondo] canvas ${W}x${H} · reducir movimiento: ${reduceMotion}`);
+    if (!W || !H) console.warn("[fondo] El canvas mide 0: revisa que style.css tenga la regla .bg-fx");
 
     window.addEventListener("pointermove", e => {
         mouse.tx = e.clientX / window.innerWidth;
@@ -130,31 +142,28 @@ if (fxCanvas) {
     function frame(t) {
         mouse.x += (mouse.tx - mouse.x) * 0.08;
 
-        // ¿Hay audio sonando y el analizador entrega datos?
         let live = false;
         if (analyser && bgAudio && !bgAudio.paused) {
             analyser.getByteFrequencyData(freqData);
             live = freqData.some(v => v > 0);
         }
 
-        // 1) Nivel objetivo de cada barra (graves a la izquierda, agudos a la derecha)
         for (let i = 0; i < BARS; i++) {
             let target;
             if (live) {
                 const bin = Math.floor(Math.pow(i / BARS, 1.6) * freqData.length * 0.7);
                 target = Math.min(1, (freqData[bin] / 255) * (1 + 0.8 * i / BARS));
             } else {
-                target = 0.1 + 0.05 * Math.sin(t / 900 + i * 0.5);   // respiración suave
+                target = reduceMotion ? 0.16 : 0.16 + 0.1 * Math.sin(t / 700 + i * 0.45);   // ola suave en reposo
             }
             // sube rápido, baja lento
             levels[i] += (target - levels[i]) * (target > levels[i] ? 0.5 : 0.08);
         }
 
-        // 2) Dibujo
         ctx.clearRect(0, 0, W, H);
         const bw = W / BARS;
         const maxH = H * 0.62;
-        const shift = (mouse.x - 0.5) * -40;   // paralaje: el campo se mueve contra el mouse
+        const shift = reduceMotion ? 0 : (mouse.x - 0.5) * -40;   // paralaje: el campo se mueve contra el mouse
 
         for (let i = -1; i <= BARS; i++) {
             const lvl = levels[Math.max(0, Math.min(BARS - 1, i))];
@@ -162,7 +171,7 @@ if (fxCanvas) {
             const h = maxH * Math.min(1, lvl + near * 0.18);
             const x = i * bw + shift;
             const w = bw * 0.62;
-            const g = Math.round(22 + 30 * lvl + 45 * near);   // gris plano por barra
+            const g = Math.round(40 + 70 * lvl + 60 * near);   // gris plano por barra
 
             ctx.fillStyle = `rgb(${g},${g},${g})`;
             ctx.beginPath();
@@ -186,7 +195,7 @@ if (fxCanvas) {
             }
         }
 
-        if (!reduceMotion) requestAnimationFrame(frame);
+        requestAnimationFrame(frame);
     }
 
     requestAnimationFrame(frame);
