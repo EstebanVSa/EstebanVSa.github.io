@@ -169,7 +169,7 @@ body {
   display: flex; justify-content: space-between; align-items: center;
   padding: 1.1rem clamp(1rem, 3.4vw, 3.4rem);
 }
-.brand { font: italic 900 1.4rem/1 "Montserrat", sans-serif; text-transform: uppercase; letter-spacing: -.04em; }
+.brand { font: normal 900 1.4rem/1 "Montserrat", sans-serif; text-transform: uppercase; letter-spacing: -.04em; }
 .hero-nav { display: flex; align-items: center; gap: clamp(1rem, 2.2vw, 2.5rem); }
 .hero-nav button {
   background: none; border: 0; cursor: pointer; color: var(--white);
