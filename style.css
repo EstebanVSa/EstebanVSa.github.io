@@ -154,3 +154,142 @@ body {
   .avatar.empty { margin: 0 1rem 3.5rem auto; width: 50vw; }
   .hint { display: none; }
 }
+
+/* ---------- Portada ---------- */
+.hero {
+  position: fixed; inset: 0; z-index: 5;
+  overflow: hidden;
+  /* sin fondo: la portada es una capa de texto sobre la misma escena del menú */
+  transition: visibility 0s;
+}
+.hero.is-away { visibility: hidden; pointer-events: none; transition: visibility 0s 1s; }
+
+.hero-top {
+  position: absolute; z-index: 2; top: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 1.1rem clamp(1rem, 3.4vw, 3.4rem);
+}
+.brand { font: italic 900 1.4rem/1 "Montserrat", sans-serif; text-transform: uppercase; letter-spacing: -.04em; }
+.hero-nav { display: flex; align-items: center; gap: clamp(1rem, 2.2vw, 2.5rem); }
+.hero-nav button {
+  background: none; border: 0; cursor: pointer; color: var(--white);
+  font: 600 1rem "Montserrat", sans-serif;
+  padding: .3rem 0;
+}
+.hero-nav button:hover { color: var(--red); }
+.hero-nav .menu-btn {
+  background: var(--red); color: var(--black);
+  font: italic 800 1rem "Montserrat", sans-serif;
+  padding: .55rem 1.6rem;
+  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+}
+.hero-nav .menu-btn:hover { background: var(--white); color: var(--black); }
+.hero button:focus-visible { outline: 3px dashed var(--grey); outline-offset: 3px; }
+
+.hero-name {
+  position: absolute; z-index: 1;
+  top: 5rem; left: clamp(1rem, 3.4vw, 3.4rem);
+  font: italic 900 min(11.5vw, 24dvh)/.9 "Montserrat", sans-serif;
+  text-transform: uppercase; letter-spacing: -.04em;
+  color: var(--white);
+}
+
+.hero-bottom {
+  position: absolute; z-index: 2; left: 0; right: 0; bottom: 0;
+  display: grid; align-items: end; gap: 2rem;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  padding: 0 clamp(1rem, 3.4vw, 3.4rem) 2.2rem;
+}
+.tagline {
+  font: italic 900 clamp(1.5rem, 2.8vw, 2.6rem)/1 "Montserrat", sans-serif;
+  letter-spacing: -.04em;
+  text-transform: uppercase; max-width: 14ch;
+}
+.blurb { color: var(--grey); line-height: 1.6; max-width: 34ch; }
+
+.scroll-cue {
+  position: absolute; z-index: 3; right: clamp(1rem, 3.4vw, 3.4rem); bottom: 2.2rem;
+  background: none; border: 0; cursor: pointer; color: var(--white);
+  font: 600 1rem "Montserrat", sans-serif;
+  padding-left: .9rem; border-left: 1px solid var(--grey);
+}
+.scroll-cue:hover { color: var(--red); }
+
+@media (max-width: 720px) {
+  .hero-nav button:not(.menu-btn) { display: none; }
+  .brand { font-size: 1.3rem; }
+  .hero-name { font-size: 17vw; top: 4.5rem; }
+  .hero-bottom { grid-template-columns: 1fr; gap: .8rem; padding-bottom: 4.5rem; }
+  .hero-bottom .blurb + .blurb { display: none; }
+  .scroll-cue { bottom: 1.4rem; }
+}
+
+
+/* ---------- Transformación portada -> menú ----------
+   Es una sola escena: el avatar y las barras no cambian; el texto de la
+   portada se desplaza hacia atrás y el menú entra en cascada. */
+:root { --ease: cubic-bezier(.7, 0, .2, 1); --ease-out: cubic-bezier(.2, .7, .2, 1); }
+
+/* Portada: salida / regreso */
+.hero-name, .hero-top, .hero-bottom, .scroll-cue {
+  transition: transform .8s var(--ease), opacity .5s ease;
+}
+.hero-name { transform-origin: left top; }
+.hero.is-away .hero-name   { transform: translateX(-14vw) scale(.55); opacity: 0; }
+.hero.is-away .hero-top    { transform: translateY(-100%); opacity: 0; transition-delay: .05s; }
+.hero.is-away .hero-bottom { transform: translateY(2.5rem); opacity: 0; transition-delay: .1s; }
+.hero.is-away .scroll-cue  { opacity: 0; }
+/* al volver, la portada entra después de que el menú se retira */
+.hero:not(.is-away) .hero-name   { transition-delay: .3s; }
+.hero:not(.is-away) .hero-top    { transition-delay: .5s; }
+.hero:not(.is-away) .hero-bottom { transition-delay: .45s; }
+.hero:not(.is-away) .scroll-cue  { transition-delay: .6s; }
+
+/* Avatar: más grande y adelantado en la portada, se acomoda al entrar al menú */
+.avatar {
+  transform-origin: bottom right;
+  transition: translate .9s var(--ease), scale .9s var(--ease), opacity .6s ease;
+}
+body:not(.in-menu) .avatar { translate: 5vw 0; scale: 1.1; }
+
+/* Menú: lo que entra */
+.side-title {
+  transition: translate .8s var(--ease-out) .15s, opacity .5s ease .15s;
+}
+body:not(.in-menu) .side-title { translate: -120% 0; opacity: 0; transition-delay: 0s; }
+
+.hint { transition: opacity .5s ease .9s; }
+body:not(.in-menu) .hint { opacity: 0; transition-delay: 0s; }
+
+.item {
+  transition:
+    transform .15s ease-out, color .15s,
+    translate .7s var(--ease-out) calc(.25s + var(--i) * 70ms),
+    opacity .5s ease calc(.25s + var(--i) * 70ms);
+}
+body:not(.in-menu) .item {
+  opacity: 0; translate: -2.5em 0;
+  transition:
+    transform .15s ease-out, color .15s,
+    translate .3s ease, opacity .25s ease;
+}
+
+@media (max-width: 720px) {
+  body:not(.in-menu) .avatar { opacity: .55; translate: 0 0; scale: 1.05; }
+}
+
+
+/* Botón para volver a la portada */
+.home-btn {
+  position: absolute; z-index: 2;
+  top: 1.5rem; right: clamp(1rem, 3.4vw, 3.4rem);
+  background: var(--white); color: var(--black); border: 0; cursor: pointer;
+  padding: .6rem 2rem .6rem 1.4rem;
+  font: italic 800 1.1rem "Montserrat", sans-serif;
+  clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%);
+  transition: translate .7s var(--ease-out) .6s, opacity .5s ease .6s, background .15s;
+}
+.home-btn::before { content: "◀  "; font-size: .8em; }
+.home-btn:hover { background: var(--red); }
+.home-btn:focus-visible { outline: 3px dashed var(--grey); outline-offset: 3px; }
+body:not(.in-menu) .home-btn { opacity: 0; translate: -2em 0; transition-delay: 0s; transition-duration: .25s; }

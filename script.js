@@ -24,7 +24,8 @@ function close() {
   openPanel.classList.remove('open');
   openPanel.setAttribute('aria-hidden', 'true');
   openPanel = null;
-  items[current].focus();
+  if (heroVisible()) { if (lastTrigger) lastTrigger.focus(); }
+  else items[current].focus();
 }
 
 items.forEach((el, n) => {
@@ -34,8 +35,15 @@ items.forEach((el, n) => {
 panels.forEach(p => p.querySelector('.back').addEventListener('click', close));
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') return close();
+  if (e.key === 'Escape') { if (openPanel) return close(); return showHero(); }
   if (openPanel) return;
+  if (heroVisible()) {
+    const enBoton = e.target.closest && e.target.closest('button, a');
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || (!enBoton && (e.key === 'Enter' || e.key === ' '))) {
+      e.preventDefault(); hideHero();
+    }
+    return;
+  }
   if (e.key === 'ArrowDown') { e.preventDefault(); select(current + 1); }
   if (e.key === 'ArrowUp')   { e.preventDefault(); select(current - 1); }
 });
@@ -200,3 +208,66 @@ if (fxCanvas) {
 
     requestAnimationFrame(frame);
 }
+
+// ---------- Portada: transición portada <-> menú ----------
+
+const hero = document.getElementById('hero');
+const menuNav = document.querySelector('.menu');
+const homeBtn = document.querySelector('.home-btn');
+let heroLock = false;
+let lastTrigger = null;
+
+function heroVisible() { return !hero.classList.contains('is-away'); }
+
+function lockHero() {
+  heroLock = true;
+  setTimeout(() => { heroLock = false; }, 1100);
+}
+
+function hideHero() {
+  if (!heroVisible() || heroLock || openPanel) return;
+  lockHero();
+  hero.classList.add('is-away');
+  hero.setAttribute('inert', '');
+  hero.setAttribute('aria-hidden', 'true');
+  menuNav.removeAttribute('inert');
+  homeBtn.removeAttribute('inert');
+  document.body.classList.add('in-menu');
+  items[current].focus({ preventScroll: true });
+}
+
+function showHero() {
+  if (heroVisible() || heroLock || openPanel) return;
+  lockHero();
+  hero.classList.remove('is-away');
+  hero.removeAttribute('inert');
+  hero.setAttribute('aria-hidden', 'false');
+  menuNav.setAttribute('inert', '');
+  homeBtn.setAttribute('inert', '');
+  document.body.classList.remove('in-menu');
+}
+
+homeBtn.addEventListener('click', showHero);
+hero.querySelectorAll('[data-hero-menu]').forEach(b => b.addEventListener('click', hideHero));
+hero.querySelectorAll('[data-panel]').forEach(b => b.addEventListener('click', () => {
+  lastTrigger = b;
+  open(b.dataset.panel);
+}));
+
+// Scroll con rueda: baja = entrar al menú, sube = volver a la portada
+window.addEventListener('wheel', e => {
+  if (openPanel) return;
+  if (heroVisible() && e.deltaY > 20) hideHero();
+  else if (!heroVisible() && e.deltaY < -20) showHero();
+}, { passive: true });
+
+// Deslizar en pantallas táctiles
+let touchY = null;
+window.addEventListener('touchstart', e => { touchY = e.touches[0].clientY; }, { passive: true });
+window.addEventListener('touchend', e => {
+  if (touchY === null || openPanel) return;
+  const dy = e.changedTouches[0].clientY - touchY;
+  touchY = null;
+  if (dy < -50) hideHero();
+  else if (dy > 50) showHero();
+}, { passive: true });

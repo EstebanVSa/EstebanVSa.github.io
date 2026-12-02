@@ -10,11 +10,37 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- PORTADA (lo primero que se ve) -->
+  <header class="hero" id="hero" aria-label="Portada">
+
+    <div class="hero-top">
+      <span class="brand">Esteban Vargas</span>
+      <nav class="hero-nav" aria-label="Navegación de portada">
+        <button data-panel="juegos">Juegos</button>
+        <button data-panel="web">Web</button>
+        <button data-panel="apps">3D</button>
+        <button data-panel="contacto">Contacto</button>
+        <button class="menu-btn" data-hero-menu>Menú</button>
+      </nav>
+    </div>
+
+    <h1 class="hero-name">Esteban<br>Vargas</h1>
+
+    <div class="hero-bottom">
+      <p class="tagline">Ingeniero multimedia que construye lo que diseña</p>
+      <p class="blurb">Desarrollo juegos, experiencias web y proyectos 3D, del concepto al producto terminado.</p>
+      <p class="blurb">Egresado de la Universidad Autónoma de Occidente.</p>
+    </div>
+
+    <button class="scroll-cue" data-hero-menu aria-label="Ver el menú">Scroll</button>
+  </header>
+
   <main class="screen">
     <canvas class="bg-fx" id="bg-fx" aria-hidden="true"></canvas>
     <div class="side-title" aria-hidden="true">MENU</div>
+    <button class="home-btn" inert>Inicio</button>
 
-    <nav class="menu" aria-label="Menú principal">
+    <nav class="menu" aria-label="Menú principal" inert>
       <button class="item is-active" style="--i:0" data-panel="juegos">Juegos</button>
       <button class="item" style="--i:1" data-panel="web">Web</button>
       <button class="item" style="--i:2" data-panel="apps">3D</button>
