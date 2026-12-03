@@ -122,8 +122,8 @@ if (fxCanvas) {
     const GAP = 30;                   // separación entre puntos (px) -> más chico = más puntos
     const MAX_R = GAP * 0.15;         // radio máximo (casi se tocan abajo)
     const ROW_H = GAP * 0.95;         // alto de fila (filas intercaladas)
-    const BASE_REACH = 0.300;          // altura mínima del degradado en reposo (fracción de H)
-    const MAX_REACH = 0.90;           // altura máxima con música fuerte (fracción de H)
+    const BASE_REACH = 0.1;          // altura mínima del degradado en reposo (fracción de H)
+    const MAX_REACH = 0.50;           // altura máxima con música fuerte (fracción de H)
     const RED = "#ff0000";
     const RESPETAR_REDUCIR_MOVIMIENTO = false;
     const reduceMotion = RESPETAR_REDUCIR_MOVIMIENTO &&
