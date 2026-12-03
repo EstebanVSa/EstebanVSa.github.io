@@ -112,21 +112,24 @@ if (bgAudio) {
     console.error("No se encontró el elemento bg-audio");
 }
 
-// ---------- Fondo reactivo: barras inclinadas ----------
-// Responden a la música (si suena) y al mouse. Sin degradados: colores planos.
+// Fondo reactivo
 
 const fxCanvas = document.getElementById("bg-fx");
 
 if (fxCanvas) {
     const ctx = fxCanvas.getContext("2d");
-    const BARS = 44;
-    const TILT = Math.tan(8 * Math.PI / 180);   // misma inclinación que el menú
+    const BANDS = 44;                 // bandas de frecuencia repartidas a lo ancho
+    const GAP = 30;                   // separación entre puntos (px) -> más chico = más puntos
+    const MAX_R = GAP * 0.15;         // radio máximo (casi se tocan abajo)
+    const ROW_H = GAP * 0.95;         // alto de fila (filas intercaladas)
+    const BASE_REACH = 0.300;          // altura mínima del degradado en reposo (fracción de H)
+    const MAX_REACH = 0.90;           // altura máxima con música fuerte (fracción de H)
     const RED = "#ff0000";
     const RESPETAR_REDUCIR_MOVIMIENTO = false;
     const reduceMotion = RESPETAR_REDUCIR_MOVIMIENTO &&
         matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const levels = new Float32Array(BARS);
+    const levels = new Float32Array(BANDS);
     const mouse = { x: 0.5, tx: 0.5 };
     let W = 0, H = 0;
 
@@ -140,7 +143,6 @@ if (fxCanvas) {
     }
     window.addEventListener("resize", resize);
     resize();
-    console.log(`[fondo] canvas ${W}x${H} · reducir movimiento: ${reduceMotion}`);
     if (!W || !H) console.warn("[fondo] El canvas mide 0: revisa que style.css tenga la regla .bg-fx");
 
     window.addEventListener("pointermove", e => {
@@ -156,11 +158,11 @@ if (fxCanvas) {
             live = freqData.some(v => v > 0);
         }
 
-        for (let i = 0; i < BARS; i++) {
+        for (let i = 0; i < BANDS; i++) {
             let target;
             if (live) {
-                const bin = Math.floor(Math.pow(i / BARS, 1.6) * freqData.length * 0.7);
-                target = Math.min(1, (freqData[bin] / 255) * (1 + 0.8 * i / BARS));
+                const bin = Math.floor(Math.pow(i / BANDS, 1.6) * freqData.length * 0.7);
+                target = Math.min(1, (freqData[bin] / 255) * (1 + 0.8 * i / BANDS));
             } else {
                 target = reduceMotion ? 0.16 : 0.16 + 0.1 * Math.sin(t / 700 + i * 0.45);   // ola suave en reposo
             }
@@ -169,36 +171,33 @@ if (fxCanvas) {
         }
 
         ctx.clearRect(0, 0, W, H);
-        const bw = W / BARS;
-        const maxH = H * 0.62;
-        const shift = reduceMotion ? 0 : (mouse.x - 0.5) * -40;   // paralaje: el campo se mueve contra el mouse
+        // const shift = reduceMotion ? 0 : (mouse.x - 0.5) * -40;
+        const rows = Math.ceil(H / ROW_H) + 1;
 
-        for (let i = -1; i <= BARS; i++) {
-            const lvl = levels[Math.max(0, Math.min(BARS - 1, i))];
-            const near = Math.exp(-Math.pow(((i + 0.5) * bw / W - mouse.x) / 0.1, 2));
-            const h = maxH * Math.min(1, lvl + near * 0.18);
-            const x = i * bw + shift;
-            const w = bw * 0.62;
-            const g = Math.round(40 + 70 * lvl + 60 * near);   // gris plano por barra
+        for (let r = 0; r < rows; r++) {
+            const dist = r * ROW_H;                  // distancia desde el borde inferior
+            const y = H - dist - GAP * 0.3;
+            const offset = (r % 2) * GAP / 2;        // filas intercaladas, como en el semitono
 
-            ctx.fillStyle = `rgb(${g},${g},${g})`;
-            ctx.beginPath();
-            ctx.moveTo(x, H);
-            ctx.lineTo(x + w, H);
-            ctx.lineTo(x + w + h * TILT, H - h);
-            ctx.lineTo(x + h * TILT, H - h);
-            ctx.closePath();
-            ctx.fill();
+            for (let x = -GAP * 2 + offset/* + shift*/; x < W + GAP; x += GAP) {
+                // nivel de audio en esta columna (interpolado entre bandas)
+                const f = Math.max(0, Math.min(1, x / W)) * (BANDS - 1);
+                const i0 = Math.floor(f), i1 = Math.min(BANDS - 1, i0 + 1);
+                const lvl = levels[i0] + (levels[i1] - levels[i0]) * (f - i0);
+                const near = Math.exp(-Math.pow((x / W - mouse.x) / 0.1, 2));
 
-            if (lvl > 0.72) {
-                const c = 6;
-                ctx.fillStyle = RED;
+                // hasta qué altura llegan los puntos en esta columna
+                const reach = H * (BASE_REACH + MAX_REACH * Math.min(1, lvl + near * 0.18));
+                const k = 1 - dist / reach;          // 1 abajo -> 0 en la punta
+                if (k <= 0.04) continue;
+
+                const radius = MAX_R * Math.pow(k, 0.8);
+                const g = Math.min(255, Math.round(50 + 90 * k * (0.4 + lvl) + 40 * near));
+
+                // las puntas de las columnas fuertes se pintan de rojo
+                ctx.fillStyle = (lvl > 0.72 && k < 0.35) ? RED : `rgb(${g},${g},${g})`;
                 ctx.beginPath();
-                ctx.moveTo(x + (h - c) * TILT, H - h + c);
-                ctx.lineTo(x + w + (h - c) * TILT, H - h + c);
-                ctx.lineTo(x + w + h * TILT, H - h);
-                ctx.lineTo(x + h * TILT, H - h);
-                ctx.closePath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
                 ctx.fill();
             }
         }
