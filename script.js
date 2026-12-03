@@ -29,7 +29,7 @@ function close() {
 }
 
 items.forEach((el, n) => {
-  el.addEventListener('mouseenter', () => select(n));
+  el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') select(n); });
   el.addEventListener('click', () => open(el.dataset.panel));
 });
 panels.forEach(p => p.querySelector('.back').addEventListener('click', close));

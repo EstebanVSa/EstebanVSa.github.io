@@ -273,7 +273,7 @@ body:not(.in-menu) .item {
 }
 
 @media (max-width: 720px) {
-  body:not(.in-menu) .avatar { opacity: .55; translate: 0 0; scale: 1.05; }
+  body:not(.in-menu) .avatar { opacity: .4; translate: 6vw 0; scale: 1.5; }
 }
 
 
@@ -291,3 +291,14 @@ body:not(.in-menu) .item {
 .home-btn:hover { background: var(--red); }
 .home-btn:focus-visible { outline: 3px dashed var(--grey); outline-offset: 3px; }
 body:not(.in-menu) .home-btn { opacity: 0; translate: -2em 0; transition-delay: 0s; transition-duration: .25s; }
+
+/* El fondo resaltado no debe capturar toques */
+.item::before, .item::after { pointer-events: none; }
+
+/* En pantallas táctiles: sin escalar la opción activa y con más espacio entre opciones */
+@media (hover: none) {
+  .item { margin-bottom: .12em; }
+  .item.is-active {
+    transform: rotate(-8deg) translateX(calc(var(--i) * .25em));
+  }
+}
