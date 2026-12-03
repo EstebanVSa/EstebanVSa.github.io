@@ -130,6 +130,7 @@ if (fxCanvas) {
         matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const levels = new Float32Array(BANDS);
+    const peaks = new Float32Array(BANDS).fill(0.3);
     const mouse = { x: 0.5, tx: 0.5 };
     let W = 0, H = 0;
 
@@ -161,10 +162,11 @@ if (fxCanvas) {
         for (let i = 0; i < BANDS; i++) {
             let target;
             if (live) {
-                const bin = Math.floor(Math.pow(i / BANDS, 1.6) * freqData.length * 0.7);
-                target = Math.min(1, (freqData[bin] / 255) * (1 + 0.8 * i / BANDS));
-            } else {
-                target = reduceMotion ? 0.16 : 0.16 + 0.1 * Math.sin(t / 700 + i * 0.45);   // ola suave en reposo
+                const bin = Math.floor(Math.pow(i / BANDS, 1.3) * freqData.length * 0.7);
+                const raw = freqData[bin] / 255;
+                peaks[i] = Math.max(raw, peaks[i] * 0.995);          // el pico baja lento
+                target = Math.min(1, raw / Math.max(peaks[i], 0.25)); // cada banda se normaliza con su propio pico
+                } else {target = reduceMotion ? 0.16 : 0.16 + 0.1 * Math.sin(t / 700 + i * 0.45);   // ola suave en reposo
             }
             // sube rápido, baja lento
             levels[i] += (target - levels[i]) * (target > levels[i] ? 0.5 : 0.08);
@@ -192,7 +194,7 @@ if (fxCanvas) {
                 if (k <= 0.04) continue;
 
                 const radius = MAX_R * Math.pow(k, 0.8);
-                const g = Math.min(255, Math.round(50 + 90 * k * (0.4 + lvl) + 40 * near));
+                const g = Math.min(90, Math.round(25 + 55 * k * (0.4 + lvl) + 25 * near));
 
                 // las puntas de las columnas fuertes se pintan de rojo
                 ctx.fillStyle = (lvl > 0.72 && k < 0.35) ? RED : `rgb(${g},${g},${g})`;
